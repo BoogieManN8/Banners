@@ -1,0 +1,14 @@
+# Swift Package Manager
+.build/
+
+# Xcode
+build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# OS
+.DS_Store
+
+# SwiftPM in Xcode
+.swiftpm/
