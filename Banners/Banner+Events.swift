@@ -59,7 +59,7 @@ extension Banner {
 
     /// The window under the banners, walked up to its top presented screen.
     public static func topViewController() -> UIViewController? {
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        let windows = BannerPresenter.activeScene()?.windows ?? []
         let visible = windows.filter { !$0.isHidden && $0.windowLevel <= .alert && $0.rootViewController != nil }
         guard var top = visible.max(by: { $0.windowLevel < $1.windowLevel })?.rootViewController else { return nil }
         while let next = top.presentedViewController, !next.isBeingDismissed { top = next }

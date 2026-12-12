@@ -95,8 +95,7 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
     }
 
     private func makeWindow() -> UIWindow? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return nil }
+        guard let scene = Self.activeScene() else { return nil }
         let window = PassthroughWindow(windowScene: scene)
         window.windowLevel = .alert + 1
         window.overrideUserInterfaceStyle = Banner.theme.interfaceStyle
@@ -105,6 +104,17 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
         window.isHidden = false
         self.window = window
         return window
+    }
+
+    /// The scene banners go to; works the same with an app or scene delegate and with a SwiftUI `App`.
+    static func activeScene() -> UIWindowScene? {
+        preferred(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }, state: \.activationState)
+    }
+
+    /// Foreground active first, then foreground inactive (launch, Control Center pulled down), then any.
+    static func preferred<T>(_ items: [T], state: (T) -> UIScene.ActivationState) -> T? {
+        let order: [UIScene.ActivationState] = [.foregroundActive, .foregroundInactive]
+        return order.compactMap { wanted in items.first { state($0) == wanted } }.first ?? items.first
     }
 
     private func addGestures(to banner: BannerView) {
