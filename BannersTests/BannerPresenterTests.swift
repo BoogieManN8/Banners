@@ -9,7 +9,6 @@ import UIKit
 import XCTest
 @testable import Banners
 
-/// Runs scheduled work only when a test says so.
 @MainActor
 final class ManualClock {
     private(set) var delays: [TimeInterval] = []
@@ -28,7 +27,6 @@ final class ManualClock {
         for index in jobs.indices where !jobs[index].cancelled { fire(index) }
     }
 
-    /// Runs one job even if it was cancelled.
     func fire(_ index: Int) {
         jobs[index].cancelled = true
         jobs[index].work()
@@ -53,7 +51,6 @@ final class BannerPresenterTests: XCTestCase {
         BannerView(style: style, title: title, message: message, action: action, onTap: onTap)
     }
 
-    /// Lift-out completion runs after the animation; outside a window that is the next run loop turn.
     private func settle() {
         RunLoop.main.run(until: Date())
         RunLoop.main.run(until: Date())
@@ -121,7 +118,6 @@ final class BannerPresenterTests: XCTestCase {
         settle()
         let second = banner(.info, "Second")
         presenter.show(second)
-        // the first banner's timer fires late, as if its cancel lost the race
         clock.fire(0)
         XCTAssert(presenter.current === second)
     }
@@ -169,7 +165,6 @@ final class BannerPresenterTests: XCTestCase {
         XCTAssert(presenter.current === shown)
     }
 
-    // the production timer: a live job fires, a cancelled one does not
     func testDefaultTimerFiresUnlessCancelled() async throws {
         var fired: [String] = []
         _ = BannerPresenter.afterDelay(0.01) { fired.append("live") }

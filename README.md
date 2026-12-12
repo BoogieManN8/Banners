@@ -118,121 +118,23 @@ Notice(isTron ? nil : "Send only USDT on TRON.", style: .warning)
 
 Set `Banner.sticky = true` and banners stay until tapped or swiped. Accessibility identifiers: `banner.error|success|warning|info` (the card), `banner.action`, `banner.readMore`, `banner.sheet`, `banner.sheet.text`.
 
-## Migrating from the in-app copy
+## How it behaves
 
-The package is a move of SforTrade's `SforTrade/Components/Views/Banner*.swift` and `NoticeView.swift`. Behaviour, timings, gestures, layout and accessibility identifiers are unchanged. The design tokens, the app's error types and the UI-test launch flag moved out to the app's launch code.
+- Showing a banner while another is on screen puts it in a queue of up to 3. When the queue is full the oldest waiting banner is dropped. A banner whose text is already on screen or waiting is ignored.
+- A tap on the banner body dismisses it and then runs `onTap`, if you gave one. The action button runs only its own handler. A long press never also counts as a tap.
+- The timer pauses while a finger is on the banner. After a long press shows the whole message, the banner waits `Banner.expandedDuration` (6 seconds) once the finger lifts.
+- An expanded banner grows up to half the screen. If the message still does not fit, it is cut and "Read more" opens the full text in a sheet. The sheet is presented above other sheets and overlays.
+- Swiping follows the finger 1:1 upward and resists downward. A short fast flick upward is enough to dismiss.
+- With VoiceOver on, a banner that has an action button stays until it is dismissed, so there is time to reach the button. The icon and texts are read as one element; the action button and "Read more" are separate elements.
+- With Reduce Motion on, banners and notices fade instead of sliding.
+- Banners go to the foreground active scene, then a foreground inactive one (for example at launch or with Control Center open), then any scene. This works the same with an app delegate, a scene delegate or a SwiftUI `App`. Touches outside the banner reach the app underneath.
+- `Banner.retryable` returns false for every error by default, so no Retry button shows until you set it. Pass `retry:` only for calls that read data. A call that changes data on the server, such as placing an order or sending money, should not be retried from a banner.
+- `BannerTheme.interfaceStyle` defaults to `.unspecified`, which follows the app.
+- `Banner.topViewController()` returns the top presented screen of the window under the banners.
 
-### Symbol mapping
+### Known limitation
 
-| In-app (old) | Package (new) |
-|---|---|
-| `Banner.show(_:title:message:action:onTap:)` | same |
-| `Banner.show(_ error:title:retry:)` | same (Retry button now needs `Banner.retryable`) |
-| `Banner.dismiss()`, `Banner.favorite(added:undo:)`, `Banner.topViewController()` | same |
-| `Banner.copy(_:title: String = "Copied", expiresAfter:)` | `Banner.copy(_:title: String? = nil, expiresAfter:)`, call sites unchanged |
-| `Banner.Style` (`duration`, `symbol`, `tint`, `haptic`, `allCases`, `rawValue`) | same; `tint` reads `Banner.theme` |
-| `Banner.Action(title:handler:)` | same |
-| `Banner.Content`, `Banner.content(for:)` | same; app cases go in `Banner.errorContent` |
-| `Banner.isRetryable(_:)` | same; app rules go in `Banner.retryable` |
-| `Banner.expandedDuration` | same |
-| `NoticeView(style:)`, `.style`, `.text`, `NoticeView.Style` (`symbol`, `color`, `textColor`) | same; colors read `Banner.theme` |
-| `BannerPresenter`, `BannerView`, `BannerMessageSheet`, `BannerView+Motion` | internal to the package, no app use |
-| `ProcessInfo...contains("UI_TESTING_STICKY_BANNERS")` inside the presenter | `Banner.sticky`, set by the app |
-| `Theme.Haptics.commit()` on long-press | inlined (`UIImpactFeedbackGenerator(style: .medium)`) |
-| `Theme.Motion.spring/reveal`, `TextLabel`, `addSubviews`, `withPriority` | package-internal copies |
-| `Theme.Color.down/up/gold/textSecondary` (banner tints) | `theme.error/success/warning/info` |
-| `Theme.Color.overlay`, `.border`, `.textPrimary`, `.textSecondary` | `theme.background`, `.border`, `.title`, `.message` |
-| `Theme.Color.gold` (action button, "Read more") | `theme.accent` |
-| `Theme.Color.info/warning/error` (notice) | `theme.noticeInfo/noticeWarning/noticeError` |
-| `TextStyle.label/caption/link/body` fonts, sheet title 22 bold | `theme.titleFont/messageFont/actionFont/sheetBodyFont`, `theme.sheetTitleFont` |
-| `Theme.Radius.medium/large`, `Theme.Size.cardMaxWidth` | `theme.cornerRadius/sheetCornerRadius/maxWidth` |
-| `Theme.Spacing.*`, `Theme.Size.touch` | fixed in the package, same values (4, 8, 12, 16, 24, 32, 44) |
-| banner window `overrideUserInterfaceStyle = .dark` | `theme.interfaceStyle = .dark` |
-| `"Read more"`, `"Retry"`, `"Undo"`, `"Copied"`, favorites titles, `"Something went wrong"`, VoiceOver hints | `theme.strings.*`, same English defaults |
-
-### App launch block (same look and words as before)
-
-Paste into the app, call `Banner.configure()` at launch before any view is built. Inside `extension Banner`, `Theme`, `TextStyle`, `APIError` and `AuthError` are the Sfor app's own types: swap in yours. Keep the retry rule in its own small function, as shown. Inline in `configure()` the body gets too long and SwiftLint `function_body_length` fails.
-
-```swift
-import Banners
-import UIKit
-
-extension Banner {
-    static func configure() {
-        var theme = BannerTheme()
-        theme.error = Theme.Color.down
-        theme.success = Theme.Color.up
-        theme.warning = Theme.Color.gold
-        theme.info = Theme.Color.textSecondary
-        theme.background = Theme.Color.overlay
-        theme.border = Theme.Color.border
-        theme.title = Theme.Color.textPrimary
-        theme.message = Theme.Color.textSecondary
-        theme.accent = Theme.Color.gold
-        theme.noticeInfo = Theme.Color.info
-        theme.noticeWarning = Theme.Color.warning
-        theme.noticeError = Theme.Color.error
-        theme.titleFont = TextStyle.label.font
-        theme.messageFont = TextStyle.caption.font
-        theme.actionFont = TextStyle.link.font
-        theme.sheetBodyFont = TextStyle.body.font
-        theme.cornerRadius = Theme.Radius.medium
-        theme.sheetCornerRadius = Theme.Radius.large
-        theme.maxWidth = Theme.Size.cardMaxWidth
-        theme.interfaceStyle = .dark
-        Banner.theme = theme
-        Banner.sticky = ProcessInfo.processInfo.arguments.contains("UI_TESTING_STICKY_BANNERS")
-        Banner.errorContent = appContent(for:)
-        Banner.retryable = appRetryable(_:)
-    }
-
-    private static func appRetryable(_ error: Error) -> Bool {
-        switch error {
-        case APIError.network, AuthError.network: true
-        case APIError.server(let status, _): status >= 500
-        default: false
-        }
-    }
-
-    private static func appContent(for error: Error) -> Content? {
-        switch error {
-        case let error as APIError: content(for: error)
-        case let error as AuthError: content(for: error)
-        default: nil
-        }
-    }
-
-    private static func content(for error: APIError) -> Content {
-        switch error {
-        case .network: Content(style: .error, title: "No connection", message: error.errorDescription)
-        case .server(let status, _) where status >= 500: Content(style: .error, title: "Server error", message: "Sfor is not answering right now. Try again.")
-        case .rateLimited: Content(style: .warning, title: "Too many requests", message: "Try again in a moment.")
-        case .accessDenied, .server, .decoding: Content(style: .error, title: "Something went wrong", message: error.errorDescription)
-        }
-    }
-
-    private static func content(for error: AuthError) -> Content {
-        switch error {
-        case .sessionExpired: Content(style: .warning, title: "Session expired", message: "Sign in again.")
-        case .tooManyAttempts: Content(style: .warning, title: "Too many attempts", message: "Wait a few minutes and try again.")
-        case .network: content(for: APIError.network)
-        default: Content(style: .error, title: "Something went wrong", message: error.errorDescription)
-        }
-    }
-}
-```
-
-### App-side checklist
-
-- Add the package by exact version `1.0.0` and link `Banners` to the app target only, like `Networking`. Test files just `import Banners`; linking it into the hosted test bundle too would give a second copy of `Banner.theme` and the hooks.
-- Delete `Components/Views/Banner.swift`, `Banner+Events.swift`, `BannerPresenter.swift`, `BannerView.swift`, `BannerMessageSheet.swift`, `NoticeView.swift` and `Components/Animations/BannerView+Motion.swift`.
-- Keep `Components/Views/BannerPreview.swift` (DEBUG `-spike banners`) in the app: it uses the app's `SecondaryButton` and `Theme`, and only the public API. Add `import Banners`.
-- Add `import Banners` to every file that uses `Banner` or `NoticeView`, tests included. Find them with `grep -rlE 'Banner\.|NoticeView' --include=*.swift <app and test folders>` and check the list against the build, not by memory. Sfor's list, as an example: Home/HomeRouter, Deposit/DepositRouter, Deposit/Components/DepositTicketView, Deposit/Components/DepositWatchView, TradeSpike/TradeViewController+More, TradeChartViewController, TradeConfirmViewController, TradeViewController+Banners, TradeAccountPanel, Auth/Unlock/UnlockRouter, Auth/Spike/AuthSheetFlow+Actions, Transfer/TransferViewController, Profile/ProfileRouter, Markets/MarketList/MarketListViewController+Collection, Wallet/WalletRouter, Orders/OrdersRouter, Withdraw/WithdrawViewController, Main/MainTabRouter+Access, Analytics/AnalyticsViewController, WalletHistory/WalletHistoryRouter, Components/Cells/NetworkCard, NetworkCardCell, Components/Views/ReceiptCardView, TotpStepView, AddressChunkLabel, WithdrawPresenter+State, WithdrawPresenter+Send, WithdrawPresenterTests, TwoFactor/TwoFactorSetupRouter.
-- Retry call sites: change `Banner.show(error, retry: retry)` to `Banner.show(error, retry: { retry() })`. The package's retry closure is `@MainActor`, and passing a non-isolated function value gives a Sendable warning.
-- Call `Banner.configure()` in `AppDelegate` before the unit-test early return. Hosted tests read `Banner.theme`, so it must be set even when the app skips the rest of its launch.
-- Tests: `SforTradeTests/BannerTests.swift` is superseded by this package's tests, delete it. `BannerEventsTests.swift` stays (it tests the app's mapping in the launch block and the order summary). `WalletKitTests`, `WalletKitShots`, `WalletKitCardShots`, `TradeConfirmTests`, `OrdersPresenterFlowTests` need `import Banners`. They read `Banner.theme`, so `Banner.configure()` must have run (the hosted app's launch does it).
-- UI tests are unchanged: same identifiers, same `UI_TESTING_STICKY_BANNERS` launch argument.
+`Notice` (SwiftUI) uses `theme.messageFont`, which is scaled once when the theme is built. Unlike `NoticeView`, its text size does not follow a Dynamic Type change made while the app is running.
 
 ## Testing
 

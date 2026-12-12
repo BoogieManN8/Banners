@@ -69,7 +69,6 @@ final class BannerView: UIView {
         messageLabel.numberOfLines = 2
         messageLabel.text = message
         messageLabel.isHidden = message == nil
-        // when the expanded banner hits its height cap, the message gives way first
         messageLabel.setContentCompressionResistancePriority(.defaultHigh - 1, for: .vertical)
         readMore.isHidden = true
     }
@@ -112,7 +111,6 @@ final class BannerView: UIView {
         ])
     }
 
-    // the icon and texts read as one element; the action button stays its own element next to it
     private func setupAccessibility() {
         content.isAccessibilityElement = true
         content.accessibilityLabel = announcement
@@ -124,7 +122,6 @@ final class BannerView: UIView {
         updateAccessibilityElements()
     }
 
-    // "Read more" sits inside the text group, so it is listed on its own to stay reachable
     func updateAccessibilityElements() {
         accessibilityElements = [content, readMore, button].filter { !$0.isHidden }
     }
@@ -140,7 +137,6 @@ extension BannerView {
         root.addSubviews(self)
         let side = 2 * Layout.m
         let fill = widthAnchor.constraint(equalTo: root.widthAnchor, constant: -side)
-        // just under required: at 750 the action button's required hugging won and the card shrank to its text
         fill.priority = .required - 1
         NSLayoutConstraint.activate([
             topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: Layout.xs),
@@ -153,7 +149,6 @@ extension BannerView {
     }
 }
 
-/// Spacing used by banners, the sheet and notices.
 enum Layout {
     static let xxs: CGFloat = 4
     static let xs: CGFloat = 8
@@ -164,7 +159,6 @@ enum Layout {
     static let touch: CGFloat = 44
 }
 
-/// A label that follows Dynamic Type and wraps.
 final class BannerLabel: UILabel {
     init(font: UIFont, color: UIColor? = nil, text: String? = nil) {
         super.init(frame: .zero)
@@ -177,7 +171,6 @@ final class BannerLabel: UILabel {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    // wrapping labels keep a stale width from the first layout pass otherwise
     override func layoutSubviews() {
         super.layoutSubviews()
         guard numberOfLines == 0, preferredMaxLayoutWidth != bounds.width else { return }

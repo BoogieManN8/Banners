@@ -9,7 +9,6 @@ import UIKit
 import XCTest
 import Banners
 
-/// Plain `import`, no `@testable`: every call shape the app uses must compile against the public API.
 @MainActor
 final class PublicAPITests: XCTestCase {
     struct Failure: Error {}

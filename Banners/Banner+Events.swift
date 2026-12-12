@@ -8,7 +8,6 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// Banners for common events: errors, favorites, copy.
 extension Banner {
     public struct Content: Equatable, Sendable {
         public let style: Style
@@ -22,10 +21,8 @@ extension Banner {
         }
     }
 
-    /// The app's own error words; return nil to fall back to the generic error banner.
     public static var errorContent: @MainActor (Error) -> Content? = { _ in nil }
 
-    /// Whether a second try may pass, e.g. a failed connection or a server fault. Default: never.
     public static var retryable: @MainActor (Error) -> Bool = { _ in false }
 
     public static func content(for error: Error) -> Content {
@@ -36,7 +33,6 @@ extension Banner {
         retryable(error)
     }
 
-    /// `retry` adds a Retry button when the error is retryable. Pass it for read calls only, never for orders or withdrawals.
     public static func show(_ error: Error, title: String? = nil, retry: (@MainActor () -> Void)? = nil) {
         let content = content(for: error)
         let action = retry.flatMap { isRetryable(error) ? Action(title: theme.strings.retry, handler: $0) : nil }
@@ -57,7 +53,6 @@ extension Banner {
         show(.success, title: title ?? theme.strings.copied)
     }
 
-    /// The window under the banners, walked up to its top presented screen.
     public static func topViewController() -> UIViewController? {
         let windows = BannerPresenter.activeScene()?.windows ?? []
         let visible = windows.filter { !$0.isHidden && $0.windowLevel <= .alert && $0.rootViewController != nil }

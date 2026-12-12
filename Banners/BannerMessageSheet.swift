@@ -7,7 +7,6 @@
 
 import UIKit
 
-/// The full text of a banner message that was too long for the banner.
 final class BannerMessageSheet: UIViewController {
     private let titleLabel: BannerLabel
     private let textView = UITextView()
@@ -20,7 +19,6 @@ final class BannerMessageSheet: UIViewController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// Presents over the top window under the banners, so it shows above sheets and debug overlays too.
     static func present(title: String, message: String) {
         Banner.topViewController()?.present(BannerMessageSheet(title: title, message: message), animated: true)
     }
@@ -35,7 +33,6 @@ final class BannerMessageSheet: UIViewController {
         setupSheet()
     }
 
-    // the one place long text scrolls: a read-only text view, not a bare scroll view
     private func setupText() {
         textView.isEditable = false
         textView.isScrollEnabled = true

@@ -7,7 +7,6 @@
 
 import UIKit
 
-/// An inline note under a form field or card: icon plus caption text. Hidden while `text` is nil; setting it fades in or out.
 @MainActor
 public final class NoticeView: UIView {
     public enum Style: Sendable {

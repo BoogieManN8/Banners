@@ -28,8 +28,6 @@ final class SwiftUITests: XCTestCase {
         XCTAssertNil(pick([]))
     }
 
-    // MARK: - bannerError
-
     @Observable final class Model {
         var error: Failure?
         var loginError: LoginError?
@@ -44,7 +42,6 @@ final class SwiftUITests: XCTestCase {
         }
     }
 
-    /// Hosts the view in a window and lets SwiftUI run its updates.
     private func host(_ model: Model) -> UIWindow {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
         window.rootViewController = UIHostingController(rootView: Host(model: model))
@@ -98,8 +95,6 @@ final class SwiftUITests: XCTestCase {
         window.isHidden = true
     }
 
-    // MARK: - Notice
-
     private func render(_ notice: Notice, width: CGFloat = 300) -> UIImage? {
         let renderer = ImageRenderer(content: notice.frame(width: width))
         renderer.scale = 1
@@ -136,14 +131,12 @@ final class SwiftUITests: XCTestCase {
             XCTAssert(pixels?.contains(color) ?? false, "\(style) misses its color")
             XCTAssertEqual(style.symbol != nil, hasIcon)
         }
-        // plain and info text is the message color, error text the error color
         XCTAssert(render(Notice("Memo", style: .info))?.pixels().contains([0, 255, 0]) ?? false)
         XCTAssertFalse(render(Notice("Memo", style: .error))?.pixels().contains([0, 255, 0]) ?? true)
     }
 }
 
 private extension UIImage {
-    /// Opaque RGB values found in the image.
     func pixels() -> Set<[UInt8]> {
         guard let cgImage else { return [] }
         let width = cgImage.width, height = cgImage.height

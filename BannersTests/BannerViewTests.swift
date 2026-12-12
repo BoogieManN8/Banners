@@ -11,7 +11,6 @@ import XCTest
 
 @MainActor
 final class BannerViewTests: XCTestCase {
-    // every mix of message and action
     private func samples() -> [BannerView] {
         [
             BannerView(style: .error, title: "Order not placed", message: "Connection lost. Try again.", action: .init(title: "Retry") {}),
@@ -76,7 +75,6 @@ final class BannerViewTests: XCTestCase {
         XCTAssertEqual(long.accessibilityElements?.count, 2)
     }
 
-    // swipe and tap both end here: the banner slides past the top edge, not only fades
     func testLiftOutMovesFullyOffScreen() {
         let root = UIView(frame: CGRect(x: 0, y: 0, width: 393, height: 800))
         let banner = BannerView(style: .info, title: "Saved", message: nil, action: nil)

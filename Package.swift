@@ -4,7 +4,6 @@
 //  Banners
 //
 //  Created by Tengiz Kiknadze on 12.12.26.
-//  Description: In-app message banners and inline notices for UIKit and SwiftUI apps.
 //
 
 import PackageDescription

@@ -7,18 +7,12 @@
 
 import UIKit
 
-/// In-app message banner that drops in from the top, above every screen and sheet.
-/// `Banner.show(.error, title: "Order failed", message: "Try again", action: .init(title: "Retry") { ... }, onTap: { ... })`
-/// A banner shown while another is on screen waits in a short queue (see `BannerPresenter`).
-/// A tap on the body dismisses and then runs `onTap`, if given; the action button runs only its own handler.
 @MainActor
 public enum Banner {
-    /// After a long press shows the whole message, the banner waits longer once the finger lifts.
     public static let expandedDuration: TimeInterval = 6
 
     public static var theme = BannerTheme()
 
-    /// Banners stay until swiped or tapped, for UI tests.
     public static var sticky = false
 
     public enum Style: String, CaseIterable, Sendable {

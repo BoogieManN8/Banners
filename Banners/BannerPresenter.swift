@@ -7,14 +7,11 @@
 
 import UIKit
 
-/// One banner on screen at a time. A banner shown meanwhile waits in a queue of at most `queueLimit` (newest kept),
-/// unless the same text is already on screen or waiting.
 @MainActor
 final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
     static let shared = BannerPresenter()
     static let queueLimit = 3
 
-    /// Runs `work` after a delay and returns a cancel; tests pass a manual clock.
     typealias Schedule = @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> () -> Void
 
     private var window: UIWindow?
@@ -24,7 +21,6 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
     private let container: (() -> UIView?)?
     private let schedule: Schedule
 
-    /// `container` is where banners are pinned; nil means a window of their own above the app.
     init(container: (() -> UIView?)? = nil, schedule: @escaping Schedule = BannerPresenter.afterDelay) {
         self.container = container
         self.schedule = schedule
@@ -75,7 +71,6 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
-    // dismiss first, so a handler that shows the next banner is not dismissed with this one
     func finish(_ banner: BannerView?, then handler: (@MainActor () -> Void)?) {
         guard let banner else { return }
         remove(banner)
@@ -86,7 +81,6 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
         cancelTimer?()
         cancelTimer = nil
         guard let banner = current, !Banner.sticky else { return }
-        // VoiceOver users need time to reach the action button
         if banner.action != nil, UIAccessibility.isVoiceOverRunning { return }
         cancelTimer = schedule(banner.isExpanded ? Banner.expandedDuration : banner.style.duration) { [weak self, weak banner] in
             guard let self, let banner else { return }
@@ -106,12 +100,10 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
         return window
     }
 
-    /// The scene banners go to; works the same with an app or scene delegate and with a SwiftUI `App`.
     static func activeScene() -> UIWindowScene? {
         preferred(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }, state: \.activationState)
     }
 
-    /// Foreground active first, then foreground inactive (launch, Control Center pulled down), then any.
     static func preferred<T>(_ items: [T], state: (T) -> UIScene.ActivationState) -> T? {
         let order: [UIScene.ActivationState] = [.foregroundActive, .foregroundInactive]
         return order.compactMap { wanted in items.first { state($0) == wanted } }.first ?? items.first
@@ -125,7 +117,6 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
         let expand = UILongPressGestureRecognizer(target: self, action: #selector(expand(_:)))
         let tap = UITapGestureRecognizer(target: self, action: #selector(tap(_:)))
         let pan = UIPanGestureRecognizer(target: self, action: #selector(pan(_:)))
-        // a long press must not also count as a tap when the finger lifts
         tap.require(toFail: expand)
         for recognizer in [hold, expand, tap, pan] {
             recognizer.delegate = self
@@ -133,7 +124,6 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
-    // the timer waits while a finger is on the banner
     @objc private func hold(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.view === current else { return }
         switch recognizer.state {
@@ -143,7 +133,6 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
         }
     }
 
-    // the timer is already paused by `hold`; it restarts with the longer delay on release
     @objc private func expand(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began, let banner = recognizer.view as? BannerView, banner === current else { return }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -155,7 +144,6 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
         tapped(banner)
     }
 
-    // a cut message opens in full in a sheet; otherwise tap dismisses and runs onTap
     func tapped(_ banner: BannerView) {
         guard !banner.readMore.isHidden, let message = banner.message else { return finish(banner, then: banner.onTap) }
         finish(banner) { BannerMessageSheet.present(title: banner.title, message: message) }
@@ -184,7 +172,6 @@ final class BannerPresenter: NSObject, UIGestureRecognizerDelegate {
     }
 }
 
-// touches outside the banner reach the app underneath
 private final class PassthroughWindow: UIWindow {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let hit = super.hitTest(point, with: event)
