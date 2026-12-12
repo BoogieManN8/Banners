@@ -100,7 +100,7 @@ The package is a move of SforTrade's `SforTrade/Components/Views/Banner*.swift` 
 
 ### App launch block (same look and words as before)
 
-Paste into the app, call `Banner.configure()` at launch before any view is built. Inside `extension Banner`, `Theme` and `TextStyle` are still the app's own types.
+Paste into the app, call `Banner.configure()` at launch before any view is built. Inside `extension Banner`, `Theme`, `TextStyle`, `APIError` and `AuthError` are the Sfor app's own types: swap in yours. Keep the retry rule in its own small function, as shown. Inline in `configure()` the body gets too long and SwiftLint `function_body_length` fails.
 
 ```swift
 import Banners
@@ -132,12 +132,14 @@ extension Banner {
         Banner.theme = theme
         Banner.sticky = ProcessInfo.processInfo.arguments.contains("UI_TESTING_STICKY_BANNERS")
         Banner.errorContent = appContent(for:)
-        Banner.retryable = { error in
-            switch error {
-            case APIError.network, AuthError.network: true
-            case APIError.server(let status, _): status >= 500
-            default: false
-            }
+        Banner.retryable = appRetryable(_:)
+    }
+
+    private static func appRetryable(_ error: Error) -> Bool {
+        switch error {
+        case APIError.network, AuthError.network: true
+        case APIError.server(let status, _): status >= 500
+        default: false
         }
     }
 
@@ -174,7 +176,9 @@ extension Banner {
 - Add the package by exact version `1.0.0` and link `Banners` to the app target only, like `Networking`. Test files just `import Banners`; linking it into the hosted test bundle too would give a second copy of `Banner.theme` and the hooks.
 - Delete `Components/Views/Banner.swift`, `Banner+Events.swift`, `BannerPresenter.swift`, `BannerView.swift`, `BannerMessageSheet.swift`, `NoticeView.swift` and `Components/Animations/BannerView+Motion.swift`.
 - Keep `Components/Views/BannerPreview.swift` (DEBUG `-spike banners`) in the app: it uses the app's `SecondaryButton` and `Theme`, and only the public API. Add `import Banners`.
-- Add `import Banners` to every file that uses `Banner` or `NoticeView`: Home/HomeRouter, Deposit/DepositRouter, Deposit/Components/DepositTicketView, Deposit/Components/DepositWatchView, TradeSpike/TradeViewController+More, TradeChartViewController, TradeConfirmViewController, TradeViewController+Banners, TradeAccountPanel, Auth/Unlock/UnlockRouter, Auth/Spike/AuthSheetFlow+Actions, Transfer/TransferViewController, Profile/ProfileRouter, Markets/MarketList/MarketListViewController+Collection, Wallet/WalletRouter, Orders/OrdersRouter, Withdraw/WithdrawViewController, Main/MainTabRouter+Access, Analytics/AnalyticsViewController, WalletHistory/WalletHistoryRouter, Components/Cells/NetworkCard, Components/Views/ReceiptCardView, TotpStepView, AddressChunkLabel.
+- Add `import Banners` to every file that uses `Banner` or `NoticeView`, tests included. Find them with `grep -rlE 'Banner\.|NoticeView' --include=*.swift <app and test folders>` and check the list against the build, not by memory. Sfor's list, as an example: Home/HomeRouter, Deposit/DepositRouter, Deposit/Components/DepositTicketView, Deposit/Components/DepositWatchView, TradeSpike/TradeViewController+More, TradeChartViewController, TradeConfirmViewController, TradeViewController+Banners, TradeAccountPanel, Auth/Unlock/UnlockRouter, Auth/Spike/AuthSheetFlow+Actions, Transfer/TransferViewController, Profile/ProfileRouter, Markets/MarketList/MarketListViewController+Collection, Wallet/WalletRouter, Orders/OrdersRouter, Withdraw/WithdrawViewController, Main/MainTabRouter+Access, Analytics/AnalyticsViewController, WalletHistory/WalletHistoryRouter, Components/Cells/NetworkCard, NetworkCardCell, Components/Views/ReceiptCardView, TotpStepView, AddressChunkLabel, WithdrawPresenter+State, WithdrawPresenter+Send, WithdrawPresenterTests, TwoFactor/TwoFactorSetupRouter.
+- Retry call sites: change `Banner.show(error, retry: retry)` to `Banner.show(error, retry: { retry() })`. The package's retry closure is `@MainActor`, and passing a non-isolated function value gives a Sendable warning.
+- Call `Banner.configure()` in `AppDelegate` before the unit-test early return. Hosted tests read `Banner.theme`, so it must be set even when the app skips the rest of its launch.
 - Tests: `SforTradeTests/BannerTests.swift` is superseded by this package's tests, delete it. `BannerEventsTests.swift` stays (it tests the app's mapping in the launch block and the order summary). `WalletKitTests`, `WalletKitShots`, `WalletKitCardShots`, `TradeConfirmTests`, `OrdersPresenterFlowTests` need `import Banners`. They read `Banner.theme`, so `Banner.configure()` must have run (the hosted app's launch does it).
 - UI tests are unchanged: same identifiers, same `UI_TESTING_STICKY_BANNERS` launch argument.
 
