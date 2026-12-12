@@ -1,6 +1,6 @@
 # Banners
 
-In-app message banners and inline notices for UIKit apps. A banner drops in from the top above every screen and sheet, waits a few seconds and lifts out. It can carry an action button, opens a long message in a sheet, and can be swiped away, held or long-pressed to read the whole text.
+In-app message banners and inline notices for UIKit and SwiftUI apps. A banner drops in from the top above every screen and sheet, waits a few seconds and lifts out. It can carry an action button, opens a long message in a sheet, and can be swiped away, held or long-pressed to read the whole text.
 
 ## Features
 
@@ -9,7 +9,8 @@ In-app message banners and inline notices for UIKit apps. A banner drops in from
 - **Gestures**: swipe up to dismiss, hold to pause the timer, long-press to expand, tap to dismiss (or run `onTap`, or open the full text in a sheet when it is cut).
 - **Accessible**: VoiceOver announcement, the action button is its own element, Dynamic Type, Reduce Motion fades instead of sliding.
 - **Themeable**: colors, fonts, sizes and words in one `BannerTheme`; the app's error words through a hook.
-- **Zero Dependencies**: UIKit only.
+- **SwiftUI too**: the same calls work in a SwiftUI `App`, plus `.bannerError($error)` and a `Notice` view.
+- **Zero Dependencies**: UIKit and SwiftUI only.
 
 Requirements: iOS 17 (uses spring animations and trait overrides from iOS 17). Swift tools 6.0, Swift 6 language mode; the public API is `@MainActor`.
 
@@ -60,6 +61,57 @@ Banner.dismiss()                           // clears the queue too
 ```swift
 let notice = NoticeView(style: .warning)   // .plain, .info, .warning, .error
 notice.text = "Send only USDT on TRON."     // fades in; nil fades out
+```
+
+### 4. SwiftUI
+
+The same calls work in a pure SwiftUI app (`@main struct MyApp: App`, no app or scene delegate). Banners go to the foreground active window scene in a window of their own, above sheets and full screen covers. Set the theme and hooks in the `App` initializer:
+
+```swift
+import Banners
+import SwiftUI
+
+@main
+struct MyApp: App {
+    init() {
+        var theme = BannerTheme()
+        theme.success = .systemMint            // still UIKit colors and fonts
+        Banner.theme = theme
+        Banner.retryable = { $0 is URLError }
+    }
+
+    var body: some Scene {
+        WindowGroup { ContentView() }
+    }
+}
+```
+
+Call banners from button actions, `.task` and async code on the main actor:
+
+```swift
+Button("Copy") { Banner.copy(address, title: "Address copied") }
+
+.task {
+    do { try await load() } catch { Banner.show(error, retry: { reload() }) }
+}
+```
+
+`.bannerError($error)` shows an optional error as a banner when it becomes non-nil, then sets it back to nil. It takes any `Error` type and the same `title` and `retry` as `Banner.show(_ error:)`:
+
+```swift
+@State private var error: LoadError?
+
+var body: some View {
+    List(items) { ... }
+        .task { do { items = try await load() } catch { self.error = error as? LoadError } }
+        .bannerError($error, retry: { reload() })
+}
+```
+
+`Notice` is the SwiftUI version of `NoticeView`, with the same styles, theme colors and font. It shows nothing while the text is nil and fades on change:
+
+```swift
+Notice(isTron ? nil : "Send only USDT on TRON.", style: .warning)
 ```
 
 ### UI tests
