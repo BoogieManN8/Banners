@@ -39,7 +39,7 @@ public struct Notice: View {
                             .foregroundStyle(Color(uiColor: style.color))
                             .frame(width: 20)
                     }
-                    // shortcut: the scaled theme font is read when the view is built, so a Dynamic Type change shows on the next rebuild, not live like NoticeView
+                    // shortcut: theme.messageFont is scaled once when the theme is made, so unlike NoticeView the text size does not follow a live Dynamic Type change; use UIFontMetrics per render if that matters
                     Text(text)
                         .font(Font(Banner.theme.messageFont as CTFont))
                         .foregroundStyle(Color(uiColor: style.textColor))
